@@ -1,10 +1,9 @@
-mkdir -p public && cat << 'EOF' > public/index.html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-Commerce DBMS Live Demo</title>
+  <title>ShopNova | Multi-Vendor Store</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 1000px; margin: auto; padding: 20px; }
     h1, h2 { color: #38bdf8; }
@@ -21,14 +20,14 @@ mkdir -p public && cat << 'EOF' > public/index.html
   </style>
 </head>
 <body>
-  <h1>🛒 E-Commerce DBMS (MySQL + Node.js Live)</h1>
-  <p>Demonstrating 3NF Schema, Triggers (Auto Stock Deduct/Restore), & ACID Stored Procedures.</p>
+  <h1>🛍️ ShopNova</h1>
+  <p>Multi-Vendor Online Store & Real-Time Inventory Portal</p>
   <div id="msg"></div>
 
-  <h2>1. Live Product Catalog (Auto-Updated via Triggers)</h2>
+  <h2>1. Featured Products</h2>
   <div class="grid" id="products"></div>
 
-  <h2>2. Atomic Checkout & Order Actions</h2>
+  <h2>2. Quick Checkout & Order Management</h2>
   <div class="card" style="margin-bottom: 24px;">
     <label>User ID: <input type="number" id="userId" value="1" min="1" max="4" style="width:60px;"></label>
     <label>Discount (₹): <input type="number" id="discount" value="100" style="width:80px;"></label>
@@ -43,7 +42,7 @@ mkdir -p public && cat << 'EOF' > public/index.html
     <button class="danger" onclick="cancelOrder()">Cancel Order (Trigger Restore)</button>
   </div>
 
-  <h2>3. Seller Revenue Analytics (Stored Procedure)</h2>
+  <h2>3. Seller Performance & Revenue</h2>
   <table>
     <thead><tr><th>Seller ID</th><th>Store Name</th><th>Total Orders</th><th>Units Sold</th><th>Revenue (₹)</th></tr></thead>
     <tbody id="sellers"></tbody>
