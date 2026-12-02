@@ -1,13 +1,12 @@
-cat << 'EOF' > server.js
-require('dotenv').config();
-const express = require('express');
-const mysql = require('mysql2/promise');
-const cors = require('cors');
+require("dotenv").config();
+const express = require("express");
+const mysql = require("mysql2/promise");
+const cors = require("cors");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use(express.static('public'));
+app.use(express.static("public"));
 
 const pool = mysql.createPool({
     host: process.env.DB_HOST,
@@ -15,12 +14,12 @@ const pool = mysql.createPool({
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+    ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : undefined,
     waitForConnections: true,
     connectionLimit: 10
 });
 
-app.get('/api/products', async (req, res) => {
+app.get("/api/products", async (req, res) => {
     try {
         const [rows] = await pool.query(`
             SELECT p.product_id, p.product_name, p.price, p.stock_qty, 
@@ -35,7 +34,7 @@ app.get('/api/products', async (req, res) => {
     }
 });
 
-app.post('/api/cart', async (req, res) => {
+app.post("/api/cart", async (req, res) => {
     const { user_id, product_id, quantity } = req.body;
     try {
         await pool.query(
@@ -44,43 +43,43 @@ app.post('/api/cart', async (req, res) => {
              ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)`,
             [user_id, product_id, quantity]
         );
-        res.json({ message: 'Item added to cart successfully!' });
+        res.json({ message: "Item added to cart successfully!" });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-app.post('/api/checkout', async (req, res) => {
+app.post("/api/checkout", async (req, res) => {
     const { user_id, discount, payment_method, txn_ref } = req.body;
     try {
-        await pool.query('CALL sp_checkout_cart(?, ?, ?, ?)', [
+        await pool.query("CALL sp_checkout_cart(?, ?, ?, ?)", [
             user_id,
             discount || 0,
             payment_method,
             txn_ref
         ]);
-        res.json({ message: 'Order placed, payment recorded & stock deducted automatically!' });
+        res.json({ message: "Order placed, payment recorded & stock deducted automatically!" });
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
 });
 
-app.put('/api/orders/:id/cancel', async (req, res) => {
+app.put("/api/orders/:id/cancel", async (req, res) => {
     try {
         const [result] = await pool.query(
             "UPDATE Orders SET order_status = 'Cancelled' WHERE order_id = ?",
             [req.params.id]
         );
-        if (result.affectedRows === 0) return res.status(404).json({ error: 'Order not found' });
-        res.json({ message: 'Order cancelled, stock restored & payment refunded!' });
+        if (result.affectedRows === 0) return res.status(404).json({ error: "Order not found" });
+        res.json({ message: "Order cancelled, stock restored & payment refunded!" });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-app.get('/api/reports/sellers', async (req, res) => {
+app.get("/api/reports/sellers", async (req, res) => {
     try {
-        const [rows] = await pool.query('CALL sp_seller_sales_report()');
+        const [rows] = await pool.query("CALL sp_seller_sales_report()");
         res.json(rows[0]);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -89,6 +88,5 @@ app.get('/api/reports/sellers', async (req, res) => {
 
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+    console.log("Server running on port " + PORT);
 });
-EOF
