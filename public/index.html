@@ -95,6 +95,7 @@
         body: JSON.stringify({ user_id, discount, payment_method, txn_ref })
       });
       const data = await res.json();
+      if (data.order_id) document.getElementById("cancelId").value = data.order_id;
       showMsg(data.message || data.error, !res.ok);
       loadAll();
     }

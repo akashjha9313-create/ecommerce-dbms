@@ -58,7 +58,7 @@ app.post("/api/checkout", async (req, res) => {
             payment_method,
             txn_ref
         ]);
-        res.json({ message: "Order placed, payment recorded & stock deducted automatically!" });
+        const [[last]] = await pool.query("SELECT MAX(order_id) AS id FROM Orders WHERE user_id = ?", [user_id]); res.json({ message: "Order #" + last.id + " placed & stock deducted!", order_id: last.id });
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
