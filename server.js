@@ -1,3 +1,4 @@
+cat << 'EOF' > server.js
 require('dotenv').config();
 const express = require('express');
 const mysql = require('mysql2/promise');
@@ -6,18 +7,19 @@ const cors = require('cors');
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.static('public'));
 
-// MySQL Connection Pool
 const pool = mysql.createPool({
     host: process.env.DB_HOST,
+    port: process.env.DB_PORT || 3306,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
     waitForConnections: true,
     connectionLimit: 10
 });
 
-// 1. Get all products with category & seller info (JOIN query)
 app.get('/api/products', async (req, res) => {
     try {
         const [rows] = await pool.query(`
@@ -33,7 +35,6 @@ app.get('/api/products', async (req, res) => {
     }
 });
 
-// 2. Add item to user's cart
 app.post('/api/cart', async (req, res) => {
     const { user_id, product_id, quantity } = req.body;
     try {
@@ -49,7 +50,6 @@ app.post('/api/cart', async (req, res) => {
     }
 });
 
-// 3. Checkout Cart (Calls Stored Procedure with ACID Transaction + Trigger)
 app.post('/api/checkout', async (req, res) => {
     const { user_id, discount, payment_method, txn_ref } = req.body;
     try {
@@ -65,7 +65,6 @@ app.post('/api/checkout', async (req, res) => {
     }
 });
 
-// 4. Cancel Order (Fires Restore Stock & Refund Trigger)
 app.put('/api/orders/:id/cancel', async (req, res) => {
     try {
         const [result] = await pool.query(
@@ -79,7 +78,6 @@ app.put('/api/orders/:id/cancel', async (req, res) => {
     }
 });
 
-// 5. Seller Sales Report (Calls Reporting Stored Procedure)
 app.get('/api/reports/sellers', async (req, res) => {
     try {
         const [rows] = await pool.query('CALL sp_seller_sales_report()');
@@ -89,6 +87,8 @@ app.get('/api/reports/sellers', async (req, res) => {
     }
 });
 
-app.listen(process.env.PORT, () => {
-    console.log(`Server running on http://localhost:${process.env.PORT}`);
+const PORT = process.env.PORT || 5001;
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
 });
+EOF

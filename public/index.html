@@ -1,0 +1,115 @@
+mkdir -p public && cat << 'EOF' > public/index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Commerce DBMS Live Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 1000px; margin: auto; padding: 20px; }
+    h1, h2 { color: #38bdf8; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: #1e293b; padding: 16px; border-radius: 10px; border: 1px solid #334155; }
+    button { background: #0284c7; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0369a1; }
+    button.danger { background: #dc2626; }
+    input, select { padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; margin-right: 8px; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; }
+    th { background: #334155; }
+    #msg { padding: 10px; margin: 12px 0; border-radius: 6px; background: #065f46; display: none; }
+  </style>
+</head>
+<body>
+  <h1>🛒 E-Commerce DBMS (MySQL + Node.js Live)</h1>
+  <p>Demonstrating 3NF Schema, Triggers (Auto Stock Deduct/Restore), & ACID Stored Procedures.</p>
+  <div id="msg"></div>
+
+  <h2>1. Live Product Catalog (Auto-Updated via Triggers)</h2>
+  <div class="grid" id="products"></div>
+
+  <h2>2. Atomic Checkout & Order Actions</h2>
+  <div class="card" style="margin-bottom: 24px;">
+    <label>User ID: <input type="number" id="userId" value="1" min="1" max="4" style="width:60px;"></label>
+    <label>Discount (₹): <input type="number" id="discount" value="100" style="width:80px;"></label>
+    <select id="payMethod">
+      <option value="UPI">UPI</option>
+      <option value="Credit Card">Credit Card</option>
+      <option value="COD">COD</option>
+    </select>
+    <button onclick="checkout()">Checkout Cart (ACID SP)</button>
+    <hr style="border-color:#334155; margin:16px 0;">
+    <label>Cancel Order ID: <input type="number" id="cancelId" value="1" min="1" style="width:60px;"></label>
+    <button class="danger" onclick="cancelOrder()">Cancel Order (Trigger Restore)</button>
+  </div>
+
+  <h2>3. Seller Revenue Analytics (Stored Procedure)</h2>
+  <table>
+    <thead><tr><th>Seller ID</th><th>Store Name</th><th>Total Orders</th><th>Units Sold</th><th>Revenue (₹)</th></tr></thead>
+    <tbody id="sellers"></tbody>
+  </table>
+
+  <script>
+    const showMsg = (text, isErr = false) => {
+      const el = document.getElementById('msg');
+      el.style.display = 'block';
+      el.style.background = isErr ? '#991b1b' : '#065f46';
+      el.innerText = text;
+    };
+
+    async function loadAll() {
+      const pRes = await fetch('/api/products');
+      const products = await pRes.json();
+      document.getElementById('products').innerHTML = products.map(p => `
+        <div class="card">
+          <h3>${p.product_name}</h3>
+          <p>Category: ${p.category_name} | Seller: ${p.store_name}</p>
+          <p><strong>₹${p.price}</strong> | Stock: <strong>${p.stock_qty}</strong></p>
+          <button onclick="addToCart(${p.product_id})">+ Add to Cart</button>
+        </div>
+      `).join('');
+
+      const sRes = await fetch('/api/reports/sellers');
+      const sellers = await sRes.json();
+      document.getElementById('sellers').innerHTML = sellers.map(s => `
+        <tr><td>${s.seller_id}</td><td>${s.store_name}</td><td>${s.total_orders}</td><td>${s.units_sold}</td><td>₹${s.total_revenue}</td></tr>
+      `).join('');
+    }
+
+    async function addToCart(product_id) {
+      const user_id = Number(document.getElementById('userId').value);
+      const res = await fetch('/api/cart', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id, product_id, quantity: 1 })
+      });
+      const data = await res.json();
+      showMsg(data.message || data.error, !res.ok);
+    }
+
+    async function checkout() {
+      const user_id = Number(document.getElementById('userId').value);
+      const discount = Number(document.getElementById('discount').value);
+      const payment_method = document.getElementById('payMethod').value;
+      const txn_ref = 'TXN' + Date.now();
+      const res = await fetch('/api/checkout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id, discount, payment_method, txn_ref })
+      });
+      const data = await res.json();
+      showMsg(data.message || data.error, !res.ok);
+      loadAll();
+    }
+
+    async function cancelOrder() {
+      const id = document.getElementById('cancelId').value;
+      const res = await fetch(`/api/orders/${id}/cancel`, { method: 'PUT' });
+      const data = await res.json();
+      showMsg(data.message || data.error, !res.ok);
+      loadAll();
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
+EOF
